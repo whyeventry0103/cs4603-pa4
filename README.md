@@ -5,6 +5,14 @@
 
 ---
 
+> **Student submission note.** This README is the assignment spec. My write-up
+> (setup, ingest, run, deployment for endpoint `pa4-document-analyst` and model
+> `cs4603.default.pa4_document_analyst`, design decisions, and **every analysis
+> question answered**) is in **[`Analysis.md`](Analysis.md)**. A runnable
+> demonstration with all outputs is in **`pa4.ipynb`**.
+
+---
+
 ## Assignment Overview
 
 This assignment takes you from a locally-running LangGraph agent to a **production-deployed service** on Databricks. You will build a multi-agent Document Analyst system, deploy it as a Model Serving endpoint, and write a client SDK to invoke it programmatically.

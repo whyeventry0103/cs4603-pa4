@@ -1,11 +1,8 @@
-# Bonus A — CI/CD pipeline (.github/workflows/deploy.yml)
+# Bonus A — CI/CD pipeline: lint -> test -> deploy
 #
-# TODO: Implement a lint -> test -> deploy workflow.
-#   - lint:   ruff check on agent/ and client/
-#   - test:   a smoke test that imports and compiles the graph
-#   - deploy: ONLY on push to main; log the model, register a new UC version,
-#             and update the serving endpoint. Use GitHub Secrets for
-#             DATABRICKS_HOST / DATABRICKS_TOKEN. Add a workflow_dispatch trigger.
+# - lint + test run on every push and PR (fast, offline; no Databricks needed).
+# - deploy runs ONLY on push to main (and manual dispatch), after lint+test pass.
+# - Credentials come from GitHub Secrets (never hardcoded).
 
 name: deploy
 
@@ -13,19 +10,71 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
+  workflow_dispatch: # manual "Run workflow" button for ad-hoc deploys
 
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # TODO: install uv, sync deps, run `ruff check` and the smoke test
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --extra dev
+
+      - name: Lint (ruff)
+        run: uv run ruff check agent/ client/
+
+      - name: Test (offline graph smoke test)
+        run: uv run pytest -q
 
   deploy:
     needs: lint-and-test
+    # main-only: never deploy from feature branches or PRs.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    env:
+      # Credentials — from GitHub repo secrets (Settings -> Secrets -> Actions).
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      # Non-secret configuration the deploy + retriever need (safe as plaintext).
+      DATABRICKS_MODEL: databricks-meta-llama-3-3-70b-instruct
+      EMBEDDINGS_ENDPOINT: databricks-gte-large-en
+      UC_CATALOG: cs4603
+      UC_SCHEMA: default
+      MODEL_NAME: pa4_document_analyst
+      VECTOR_SEARCH_ENDPOINT: cs4603_rag_endpoint
+      VECTOR_SEARCH_INDEX: cs4603.default.pa4_analyst_index
+      SERVING_ENDPOINT_NAME: pa4-document-analyst
+      SECRET_SCOPE: cs4603-deploy
     steps:
       - uses: actions/checkout@v4
-      # TODO: install deps and run `python deployment/deploy.py` with secrets
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Deploy (log -> register -> update endpoint)
+        run: uv run python deployment/deploy.py
+
+      - name: Report deployed version and endpoint status
+        run: |
+          uv run python - <<'PY'
+          from databricks.sdk import WorkspaceClient
+          import os
+          w = WorkspaceClient()
+          ep = os.environ["SERVING_ENDPOINT_NAME"]
+          e = w.serving_endpoints.get(ep)
+          print(f"Endpoint: {ep}")
+          print(f"State:    ready={e.state.ready}, config_update={e.state.config_update}")
+          for se in (e.config.served_entities if e.config else []):
+              print(f"Serving:  {se.entity_name} v{se.entity_version}")
+          PY

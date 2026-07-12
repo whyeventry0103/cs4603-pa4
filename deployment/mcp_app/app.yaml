@@ -1,0 +1,8 @@
+# Bonus C — Databricks App config for the standalone MCP tool server.
+# The App runs this command; it starts FastMCP with the streamable-HTTP transport
+# and listens on $DATABRICKS_APP_PORT.
+command: ["python", "deployment/mcp_app/app.py"]
+
+env:
+  - name: FASTMCP_HOST
+    value: "0.0.0.0"

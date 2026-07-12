@@ -39,6 +39,9 @@ agents = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# Notebooks use idiomatic grouped imports and top-of-cell setup; the CI lints the
+# library packages (agent/, client/), not the exploratory notebook.
+extend-exclude = ["*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

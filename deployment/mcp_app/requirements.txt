@@ -1,0 +1,2 @@
+# Dependencies for the standalone MCP tool server (Bonus C Databricks App).
+mcp>=1.0.0
