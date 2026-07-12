@@ -7,10 +7,15 @@
 name: deploy
 
 on:
-  push:
-    branches: [main]
+  push: # every branch runs lint+test; only main reaches the deploy job (see the if: guard)
   pull_request:
-  workflow_dispatch: # manual "Run workflow" button for ad-hoc deploys
+  workflow_dispatch:
+
+# Never let two runs for the same ref overlap (avoids two concurrent deploys
+# updating the same serving endpoint). Queue instead of cancelling a live deploy.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false # manual "Run workflow" button for ad-hoc deploys
 
 jobs:
   lint-and-test:
