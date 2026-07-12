@@ -8,6 +8,7 @@ name: deploy
 
 on:
   push: # every branch runs lint+test; only main reaches the deploy job (see the if: guard)
+    paths-ignore: ["**.md", "*.ipynb", "data/**"] # docs/notebook-only changes skip CI
   pull_request:
   workflow_dispatch:
 

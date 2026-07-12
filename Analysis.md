@@ -32,10 +32,15 @@ assignment. It is self-contained, so a TA can follow it top to bottom.
   endpoint reached **READY**), Part 2.4 (curl, OpenAI SDK, 3 queries, latency),
   Part 3 (client `health_check`, `ask`, `ask_streaming`, timeout, retry against the
   live endpoint). All outputs are in `pa4.ipynb`.
-- **Bonus A:** workflow authored; the offline lint and test it runs are verified
-  locally (`ruff` clean, 17 passing tests). The deploy job runs the same
-  `deployment/deploy.py` proven here. It was not pushed to a GitHub Actions runner
-  from this environment.
+- **Bonus A, verified LIVE on GitHub Actions** (fork `whyeventry0103/cs4603-pa4`,
+  private, with `DATABRICKS_HOST`/`DATABRICKS_TOKEN` repo secrets). All three
+  trigger paths were exercised on real runners: a push to `main` ran
+  lint then test then **deploy: success** (the deploy job logged/registered a new UC
+  version and printed "Endpoint: pa4-document-analyst, ready=READY, Serving: ...v5");
+  a push to a feature branch ran **lint+test with deploy: skipped**; and
+  `workflow_dispatch` (the manual trigger) ran on a non-main ref with deploy
+  skipped. So the `needs:` ordering and the main-only `if:` guard both hold in
+  practice, not just on paper.
 - **Bonus B, deployed LIVE:** `agents.deploy()` provisioned the endpoint
   `agents_cs4603-default-pa4_document_analyst_chat` (**READY**) plus a Review App.
   Because the Agent Framework requires a chat-shaped output, `deploy_agents.py` logs
