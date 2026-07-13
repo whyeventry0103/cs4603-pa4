@@ -17,7 +17,7 @@ assignment. It is self-contained, so a TA can follow it top to bottom.
 | Vector Search endpoint | `cs4603_rag_endpoint` (STANDARD, ONLINE) |
 | Source Delta table | `cs4603.default.pa4_analyst_chunks` (7 chunks, CDF on) |
 | Vector Search index | `cs4603.default.pa4_analyst_index` (Delta Sync, TRIGGERED, managed `databricks-gte-large-en`) |
-| UC model | `cs4603.default.pa4_document_analyst` (v2 is served) |
+| UC model | `cs4603.default.pa4_document_analyst` (registered in Unity Catalog; the endpoint serves the latest deployed version, which CI rolls forward on each `main` deploy) |
 | Serving endpoint (Part 2) | `pa4-document-analyst` (Small, scale-to-zero) |
 | Secret scope | `cs4603-deploy` (`DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `DATABRICKS_MODEL`) |
 | LLM | `databricks-meta-llama-3-3-70b-instruct` |
@@ -180,9 +180,10 @@ import, rebuilds the graph with production clients, and ends with
 2. `log_and_register()` calls
    `mlflow.langchain.log_model(lc_model="deployment/agent_model.py",
    code_paths=[agent, rag, tools, config.py], pip_requirements=[...])`, then
-   `register_model(...)` into `cs4603.default.pa4_document_analyst` (v2 is the
-   version the endpoint serves; v1 was the failed-deploy learning experience noted
-   above). In the serving container the tools are bound **in process** from the
+   `register_model(...)` into `cs4603.default.pa4_document_analyst` (v2 was the
+   first version the endpoint served; v1 was the failed-deploy learning experience
+   noted above, and CI has since rolled the served version forward). In the serving
+   container the tools are bound **in process** from the
    same GIVEN functions (`load_bundled_tools()`), avoiding the fragile stdio
    subprocess.
 3. `create_or_update_endpoint()` uses `WorkspaceClient().serving_endpoints` with
