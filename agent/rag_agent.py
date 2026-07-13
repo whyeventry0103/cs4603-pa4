@@ -35,12 +35,19 @@ def _doc_citation(doc) -> str:
 
 
 def format_docs(docs) -> str:
-    """Render retrieved documents as citation-tagged excerpts for the LLM."""
+    """Render retrieved documents as citation-tagged excerpts for the LLM.
+
+    The index embeds the context-enriched ``chunk_to_embed`` column, so a managed
+    retriever returns that as ``page_content``. For a clean prompt we prefer the
+    ``chunk_to_retrieve`` column (also requested in ``rag/store.py``) when it is
+    present in the document metadata, falling back to ``page_content`` otherwise.
+    """
     if not docs:
         return ""
     blocks = []
     for doc in docs:
-        text = getattr(doc, "page_content", "") or ""
+        meta = getattr(doc, "metadata", {}) or {}
+        text = meta.get("chunk_to_retrieve") or getattr(doc, "page_content", "") or ""
         blocks.append(f"{text.strip()}\n{_doc_citation(doc)}")
     return "\n\n---\n\n".join(blocks)
 

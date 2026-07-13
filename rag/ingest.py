@@ -81,9 +81,13 @@ def build_chunks_table(
 def create_index() -> None:
     """Create a STANDARD endpoint (if needed) and a TRIGGERED Delta Sync index.
 
-    Uses managed embeddings: Databricks embeds ``chunk_to_retrieve`` with
+    Uses managed embeddings: Databricks embeds ``chunk_to_embed`` with
     ``$EMBEDDINGS_ENDPOINT`` at sync time, so no embedding code ships with the
-    model. Idempotent — safe to re-run.
+    model. We embed ``chunk_to_embed`` (the context-enriched text that
+    ``ai_prep_search`` produces for exactly this purpose: it prepends document
+    context such as the company name and fiscal year, which improves retrieval),
+    while ``chunk_to_retrieve`` remains the clean text handed back to the LLM.
+    Idempotent, safe to re-run.
     """
     from databricks.vector_search.client import VectorSearchClient
 
@@ -107,7 +111,7 @@ def create_index() -> None:
         source_table_name=CHUNKS_TABLE,
         pipeline_type="TRIGGERED",
         primary_key="chunk_id",
-        embedding_source_column="chunk_to_retrieve",
+        embedding_source_column="chunk_to_embed",  # the context-enriched text (see docstring)
         embedding_model_endpoint_name=embeddings,
     )
     print(f"Created index {index_name} on endpoint {endpoint}")

@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from config import get_settings
 
-# Column used as the retrievable text, and the metadata columns we surface so the
-# RAG agent can build [source: file, p.N] citations.
+# The index embeds `chunk_to_embed` (context-enriched), but we ask Vector Search to
+# also return `chunk_to_retrieve` (the clean text) plus the citation columns, so the
+# RAG agent shows the LLM the clean chunk and can build [source: file, p.N] citations.
 TEXT_COLUMN = "chunk_to_retrieve"
 CITATION_COLUMNS = ["chunk_id", "source", "page"]
 

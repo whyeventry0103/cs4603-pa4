@@ -318,10 +318,17 @@ creation call. This runs inside a Databricks notebook because it needs Spark and
    plus `source` and `page` for citations. Turn on Change Data Feed so a TRIGGERED index
    can sync incrementally. (Page ids are 0-indexed, so add 1 to get human page numbers.)
 5. **Create the Delta Sync index** with managed embeddings:
-   `primary_key="chunk_id"`, `embedding_source_column="chunk_to_retrieve"`,
+   `primary_key="chunk_id"`, `embedding_source_column="chunk_to_embed"`,
    `embedding_model_endpoint_name="databricks-gte-large-en"`,
    `pipeline_type="TRIGGERED"`. Wait until it reaches `ONLINE` / `ready=True`, then run a
    similarity query to confirm.
+
+   A subtle but important choice: embed `chunk_to_embed`, not `chunk_to_retrieve`.
+   `ai_prep_search` produces `chunk_to_embed` as the context-enriched text (it prepends
+   document context such as the company name, fiscal year, and section heading), which is
+   the column designed to be embedded and gives noticeably better retrieval; you still
+   return `chunk_to_retrieve` (the clean text) to the LLM. This matches the PA2 pipeline.
+   If some prose says to embed `chunk_to_retrieve`, treat that as a typo.
 
 **The code (`rag/ingest.py`).** The parse-and-chunk half runs in a notebook; the
 index-creation half uses the Vector Search SDK and works from anywhere with a token.
@@ -360,9 +367,18 @@ def create_index() -> None:
         source_table_name=CHUNKS_TABLE,
         pipeline_type="TRIGGERED",
         primary_key="chunk_id",
-        embedding_source_column="chunk_to_retrieve",
+        embedding_source_column="chunk_to_embed",   # context-enriched text (embed this)
         embedding_model_endpoint_name=s["embeddings"],
     )
+```
+
+The retriever then requests the clean `chunk_to_retrieve` column alongside the results so
+the LLM sees clean text even though the enriched `chunk_to_embed` is what was embedded:
+
+```python
+# rag/store.py asks Vector Search to also return chunk_to_retrieve + citation columns
+columns=["chunk_to_retrieve", "chunk_id", "source", "page"]
+# agent/rag_agent.py format_docs prefers metadata["chunk_to_retrieve"] for display
 ```
 
 **Why it is written this way.** The `chunk_to_retrieve` column is what gets embedded and

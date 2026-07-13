@@ -117,8 +117,14 @@ Verify the MCP server: `uv run python tools/mcp_server.py` (Ctrl-C to stop).
    with Change Data Feed enabled.
 5. Create a **Delta Sync** index with **managed embeddings**
    (`pipeline_type="TRIGGERED"`, `primary_key="chunk_id"`,
-   `embedding_source_column="chunk_to_retrieve"`,
-   `embedding_model_endpoint_name="databricks-gte-large-en"`).
+   `embedding_source_column="chunk_to_embed"`,
+   `embedding_model_endpoint_name="databricks-gte-large-en"`). Note: we embed
+   `chunk_to_embed`, not `chunk_to_retrieve`. `ai_prep_search` emits `chunk_to_embed`
+   as the context-enriched text (it prepends document context such as the company
+   name, fiscal year, and section), which is exactly the column meant for embedding
+   and materially improves retrieval; `chunk_to_retrieve` stays the clean text handed
+   back to the LLM. (This matches the PA2 pipeline; the assignment prose's
+   `chunk_to_retrieve` is a typo.)
 
 The index reached `ONLINE_TRIGGERED_UPDATE` with 7 indexed rows. Sanity query
 through the same `rag/store.py::get_retriever()` used by the agent:
